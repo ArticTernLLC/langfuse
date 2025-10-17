@@ -64,7 +64,7 @@ export const sendMembershipInvitationEmail = async ({
 
   // Generate appropriate link based on whether user exists
   const inviteLink = userExists
-    ? `${authUrl}/organization/${orgId}`
+    ? `${authUrl}/auth/accept-invitation?orgId=${orgId}&email=${encodeURIComponent(to)}`
     : `${authUrl}/auth/sign-up?targetPath=${encodeURIComponent(`/organization/${orgId}`)}&email=${encodeURIComponent(to)}`;
 
   try {
