@@ -3,6 +3,7 @@ import {
   createTRPCRouter,
   protectedOrganizationProcedure,
   protectedProjectProcedure,
+  protectedProcedureWithoutTracing,
 } from "@/src/server/api/trpc";
 import { TRPCError } from "@trpc/server";
 import * as z from "zod/v4";
