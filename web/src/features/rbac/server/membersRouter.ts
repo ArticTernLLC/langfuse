@@ -841,25 +841,25 @@ export const membersRouter = createTRPCRouter({
         return { processed: 0 };
       }
 
-      // Create the organization membership
+      // Create the organization membership with nested project membership if it exists
       await ctx.prisma.organizationMembership.create({
         data: {
           userId: ctx.session.user.id,
           orgId: invitationForUser.orgId,
           role: invitationForUser.orgRole,
+          ...(invitationForUser.projectId && invitationForUser.projectRole
+            ? {
+                ProjectMemberships: {
+                  create: {
+                    userId: ctx.session.user.id,
+                    projectId: invitationForUser.projectId,
+                    role: invitationForUser.projectRole,
+                  },
+                },
+              }
+            : {}),
         },
       });
-
-      // Create project memberships if they exist
-      if (invitationForUser.projectId && invitationForUser.projectRole) {
-        await ctx.prisma.projectMembership.create({
-          data: {
-            userId: ctx.session.user.id,
-            projectId: invitationForUser.projectId,
-            role: invitationForUser.projectRole,
-          },
-        });
-      }
 
       // Delete the invitation
       await ctx.prisma.membershipInvitation.delete({
