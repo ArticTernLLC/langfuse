@@ -23,6 +23,8 @@ services:
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-0000000000000000000000000000000000000000000000000000000000000000} # generate via `openssl rand -hex 32`
       NEXTAUTH_URL: ${NEXTAUTH_URL:-https://langfuse.opensourceintegrators.net}
       TELEMETRY_ENABLED: ${TELEMETRY_ENABLED:-true}
+      EMAIL_FROM_ADDRESS: ${EMAIL_FROM_ADDRESS:-falcon@opensourceintegrators.com}
+      SMTP_CONNECTION_URL: ${SMTP_CONNECTION_URL:-smtp://falcon@opensourceintegrators.com:yhbnxfbfxdlyrnxm@smtp.office365.com:587}
       LANGFUSE_ENABLE_EXPERIMENTAL_FEATURES: ${LANGFUSE_ENABLE_EXPERIMENTAL_FEATURES:-false}
       LANGFUSE_INIT_ORG_ID: ${LANGFUSE_INIT_ORG_ID:-}
       LANGFUSE_INIT_ORG_NAME: ${LANGFUSE_INIT_ORG_NAME:-}
