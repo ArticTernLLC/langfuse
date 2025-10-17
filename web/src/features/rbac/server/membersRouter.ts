@@ -340,7 +340,7 @@ export const membersRouter = createTRPCRouter({
             to: input.email,
             orgName: org.name,
             orgId: input.orgId,
-            userExists: false,
+            userExists: true,
             env: env,
           });
 
