@@ -814,4 +814,59 @@ export const membersRouter = createTRPCRouter({
 
       return { processed: invitationsForUser.length };
     }),
+  processInvitationForOrganization: protectedProcedureWithoutTracing
+    .input(z.object({ orgId: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      /**
+       * Process pending membership invitation for a specific organization
+       * This converts membershipInvitation record to organizationMembership record
+       */
+      const userEmail = ctx.session.user.email;
+      if (!userEmail) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "User email is required to process invitations",
+        });
+      }
+
+      const invitationForUser = await ctx.prisma.membershipInvitation.findFirst({
+        where: {
+          email: userEmail.toLowerCase(),
+          orgId: input.orgId,
+        },
+      });
+
+      if (!invitationForUser) {
+        return { processed: 0 };
+      }
+
+      // Create the organization membership
+      await ctx.prisma.organizationMembership.create({
+        data: {
+          userId: ctx.session.user.id,
+          orgId: invitationForUser.orgId,
+          role: invitationForUser.orgRole,
+        },
+      });
+
+      // Create project memberships if they exist
+      if (invitationForUser.projectId && invitationForUser.projectRole) {
+        await ctx.prisma.projectMembership.create({
+          data: {
+            userId: ctx.session.user.id,
+            projectId: invitationForUser.projectId,
+            role: invitationForUser.projectRole,
+          },
+        });
+      }
+
+      // Delete the invitation
+      await ctx.prisma.membershipInvitation.delete({
+        where: {
+          id: invitationForUser.id,
+        },
+      });
+
+      return { processed: 1 };
+    }),
 });

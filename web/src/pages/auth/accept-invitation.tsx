@@ -21,7 +21,7 @@ export default function AcceptInvitation() {
   const orgId = router.query.orgId as string;
   const email = router.query.email as string;
 
-  const processInvitations = api.members.processPendingInvitations.useMutation({
+  const processInvitations = api.members.processInvitationForOrganization.useMutation({
     onSuccess: (data) => {
       setResult({
         success: true,
@@ -48,7 +48,7 @@ export default function AcceptInvitation() {
     // Only process if we have the required parameters and user is authenticated
     if (orgId && email && session?.user && !isProcessing && !result) {
       setIsProcessing(true);
-      processInvitations.mutate({});
+      processInvitations.mutate({ orgId });
     }
   }, [orgId, email, session?.user, isProcessing, result, processInvitations]);
 
