@@ -26,9 +26,8 @@ async function getQwenTokenizer(
       // Load tokenizer asynchronously and cache the promise
       // Note: @huggingface/transformers doesn't support trust_remote_code option
       // If the model requires custom code, it should be handled by the library automatically
-      cachedQwenTokenizers[modelName] = AutoTokenizer.from_pretrained(
-        modelName,
-      );
+      cachedQwenTokenizers[modelName] =
+        AutoTokenizer.from_pretrained(modelName);
     }
 
     return await cachedQwenTokenizers[modelName];
