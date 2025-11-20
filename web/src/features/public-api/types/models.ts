@@ -99,7 +99,7 @@ export const PostModelsV1Body = z
     outputPrice: z.number().nonnegative().nullish(),
     totalPrice: z.number().nonnegative().nullish(),
     unit: APIModelUsageUnit,
-    tokenizerId: z.enum(["openai", "claude"]).nullish(),
+    tokenizerId: z.enum(["openai", "claude", "qwen"]).nullish(),
     tokenizerConfig: jsonSchema.nullish(), // Assuming Prisma.JsonValue is any type
   })
   .refine(

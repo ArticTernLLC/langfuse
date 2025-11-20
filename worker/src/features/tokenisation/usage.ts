@@ -28,6 +28,10 @@ const OpenAiChatTokenConfig = z.object({
   tokensPerName: z.number(),
 });
 
+export const QwenTokenConfig = z.object({
+  modelName: z.string(), // e.g., "Qwen/Qwen3-Coder-30B-A3B-Instruct"
+});
+
 export function tokenCount(p: {
   model: Model;
   text: unknown;
@@ -47,6 +51,11 @@ export function tokenCount(p: {
     });
   } else if (p.model.tokenizerId === "claude") {
     return claudeTokenCount(p.text);
+  } else if (p.model.tokenizerId === "qwen") {
+    return qwenTokenCount({
+      model: p.model,
+      text: p.text,
+    });
   }
   if (p.model.tokenizerId) {
     logger.error(`Unknown tokenizer ${p.model.tokenizerId}`);
@@ -111,6 +120,16 @@ function openAiTokenCount(p: { model: Model; text: unknown }) {
 
 function claudeTokenCount(text: unknown) {
   return isString(text) ? countTokens(text) : countTokens(JSON.stringify(text));
+}
+
+function qwenTokenCount(p: { model: Model; text: unknown }) {
+  // Qwen tokenization requires @huggingface/transformers which is async
+  // For synchronous tokenCount calls, return undefined to trigger async path
+  // The async tokenization in async-usage.ts will handle Qwen properly
+  logger.debug(
+    `Qwen tokenization requires async context, falling back to async path`,
+  );
+  return undefined;
 }
 
 function openAiChatTokenCount(params: {

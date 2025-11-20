@@ -408,7 +408,7 @@ export const UpsertModelFormDrawer = ({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {["openai", "claude", "None"].map((unit) => (
+                      {["openai", "claude", "qwen", "None"].map((unit) => (
                         <SelectItem value={unit} key={unit}>
                           {unit}
                         </SelectItem>

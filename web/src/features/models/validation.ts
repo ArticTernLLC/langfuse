@@ -2,7 +2,7 @@ import { z } from "zod/v4";
 
 export const UsageTypeSchema = z.string().regex(/^[a-zA-Z0-9_-]+$/);
 export const PriceSchema = z.number().nonnegative();
-export const TokenizerSchema = z.enum(["openai", "claude"]).nullish();
+export const TokenizerSchema = z.enum(["openai", "claude", "qwen"]).nullish();
 export const PriceMapSchema = z
   .record(UsageTypeSchema, PriceSchema.optional())
   .transform((obj) => {
@@ -34,7 +34,7 @@ export const UpsertModelSchema = z.object({
   modelName: z.string().min(1),
   matchPattern: z.string().min(1),
   tokenizerId: z
-    .enum(["openai", "claude", "None"])
+    .enum(["openai", "claude", "qwen", "None"])
     .nullish()
     .transform((value) => {
       return value === "None" ? null : value;
@@ -50,7 +50,7 @@ export type UpsertModel = z.infer<typeof UpsertModelSchema>;
 export const FormUpsertModelSchema = z.object({
   modelName: z.string().min(1),
   matchPattern: z.string().min(1),
-  tokenizerId: z.enum(["openai", "claude", "None"]).nullish(),
+  tokenizerId: z.enum(["openai", "claude", "qwen", "None"]).nullish(),
   tokenizerConfig: z
     .string()
     .refine(

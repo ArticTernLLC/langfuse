@@ -1,8 +1,10 @@
 import { Worker } from "worker_threads";
-import { Model } from "@langfuse/shared";
+import { Model, parseJsonPrioritised } from "@langfuse/shared";
 import { logger } from "@langfuse/shared/src/server";
 import path from "path";
 import { env } from "../../env";
+import { qwenTokenCountAsync } from "./qwen-tokenizer";
+import { QwenTokenConfig } from "./usage";
 
 interface TokenCountWorkerPool {
   workers: Worker[];
@@ -176,6 +178,32 @@ export async function tokenCountAsync(
   },
   timeoutMs?: number,
 ): Promise<number | undefined> {
+  // Handle Qwen tokenization directly (requires async, can't use worker thread)
+  if (params.model.tokenizerId === "qwen") {
+    const config = QwenTokenConfig.safeParse(params.model.tokenizerConfig);
+    if (!config.success) {
+      logger.warn(
+        `Invalid tokenizer config for Qwen model ${params.model.id}: ${JSON.stringify(
+          params.model.tokenizerConfig,
+        )}`,
+      );
+      return undefined;
+    }
+
+    const parsedText =
+      typeof params.text === "string"
+        ? parseJsonPrioritised(params.text)
+        : params.text;
+
+    const textToTokenize =
+      typeof parsedText === "string"
+        ? parsedText
+        : JSON.stringify(parsedText);
+
+    return qwenTokenCountAsync(config.data.modelName, textToTokenize);
+  }
+
+  // For other tokenizers, use worker thread (OpenAI, Claude)
   const manager = getTokenCountWorkerManager();
   return manager.tokenCount(params, timeoutMs);
 }
