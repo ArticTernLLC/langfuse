@@ -3,6 +3,7 @@ import {
   createTRPCRouter,
   protectedOrganizationProcedure,
   protectedProjectProcedure,
+  protectedProcedureWithoutTracing,
 } from "@/src/server/api/trpc";
 import { TRPCError } from "@trpc/server";
 import * as z from "zod/v4";
@@ -339,7 +340,7 @@ export const membersRouter = createTRPCRouter({
             to: input.email,
             orgName: org.name,
             orgId: input.orgId,
-            userExists: false,
+            userExists: true,
             env: env,
           });
 
@@ -752,5 +753,121 @@ export const membersRouter = createTRPCRouter({
         })),
         totalCount,
       };
+    }),
+  processPendingInvitations: protectedOrganizationProcedure
+    .input(z.object({}))
+    .mutation(async ({ ctx }) => {
+      /**
+       * Process pending membership invitations for the current user
+       * This converts membershipInvitation records to organizationMembership records
+       */
+      const userEmail = ctx.session.user.email;
+      if (!userEmail) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "User email is required to process invitations",
+        });
+      }
+
+      const invitationsForUser = await ctx.prisma.membershipInvitation.findMany({
+        where: {
+          email: userEmail.toLowerCase(),
+        },
+      });
+
+      if (invitationsForUser.length === 0) {
+        return { processed: 0 };
+      }
+
+      // Map to individual payloads instead of using createMany as we can thereby use nested writes for ProjectMemberships
+      const createOrgMembershipData = invitationsForUser.map((invitation) => ({
+        userId: ctx.session.user.id,
+        orgId: invitation.orgId,
+        role: invitation.orgRole,
+        ...(invitation.projectId && invitation.projectRole
+          ? {
+              ProjectMemberships: {
+                create: {
+                  userId: ctx.session.user.id,
+                  projectId: invitation.projectId,
+                  role: invitation.projectRole,
+                },
+              },
+            }
+          : {}),
+      }));
+
+      const createOrgMembershipsPromises = createOrgMembershipData.map(
+        (inviteData) => ctx.prisma.organizationMembership.create({ data: inviteData }),
+      );
+
+      await ctx.prisma.$transaction([
+        ...createOrgMembershipsPromises,
+        ctx.prisma.membershipInvitation.deleteMany({
+          where: {
+            id: {
+              in: invitationsForUser.map((invitation) => invitation.id),
+            },
+            email: userEmail.toLowerCase(),
+          },
+        }),
+      ]);
+
+      return { processed: invitationsForUser.length };
+    }),
+  processInvitationForOrganization: protectedProcedureWithoutTracing
+    .input(z.object({ orgId: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      /**
+       * Process pending membership invitation for a specific organization
+       * This converts membershipInvitation record to organizationMembership record
+       */
+      const userEmail = ctx.session.user.email;
+      if (!userEmail) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "User email is required to process invitations",
+        });
+      }
+
+      const invitationForUser = await ctx.prisma.membershipInvitation.findFirst({
+        where: {
+          email: userEmail.toLowerCase(),
+          orgId: input.orgId,
+        },
+      });
+
+      if (!invitationForUser) {
+        return { processed: 0 };
+      }
+
+      // Create the organization membership with nested project membership if it exists
+      await ctx.prisma.organizationMembership.create({
+        data: {
+          userId: ctx.session.user.id,
+          orgId: invitationForUser.orgId,
+          role: invitationForUser.orgRole,
+          ...(invitationForUser.projectId && invitationForUser.projectRole
+            ? {
+                ProjectMemberships: {
+                  create: {
+                    userId: ctx.session.user.id,
+                    projectId: invitationForUser.projectId,
+                    role: invitationForUser.projectRole,
+                  },
+                },
+              }
+            : {}),
+        },
+      });
+
+      // Delete the invitation
+      await ctx.prisma.membershipInvitation.delete({
+        where: {
+          id: invitationForUser.id,
+        },
+      });
+
+      return { processed: 1 };
     }),
 });
