@@ -4,7 +4,13 @@ import { useEffect, useState } from "react";
 import Head from "next/head";
 import { LangfuseIcon } from "@/src/components/LangfuseLogo";
 import { Button } from "@/src/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/src/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/src/components/ui/card";
 import { api } from "@/src/utils/api";
 import { Loader2, CheckCircle, XCircle } from "lucide-react";
 
@@ -21,28 +27,29 @@ export default function AcceptInvitation() {
   const orgId = router.query.orgId as string;
   const email = router.query.email as string;
 
-  const processInvitations = api.members.processInvitationForOrganization.useMutation({
-    onSuccess: (data) => {
-      setResult({
-        success: true,
-        message: `Successfully joined the organization!`,
-        processedCount: data.processed,
-      });
-      setIsProcessing(false);
-      
-      // Redirect to the organization after a short delay
-      setTimeout(() => {
-        router.push(`/organization/${orgId}`);
-      }, 2000);
-    },
-    onError: (error) => {
-      setResult({
-        success: false,
-        message: error.message || "Failed to process invitation",
-      });
-      setIsProcessing(false);
-    },
-  });
+  const processInvitations =
+    api.members.processInvitationForOrganization.useMutation({
+      onSuccess: (data) => {
+        setResult({
+          success: true,
+          message: `Successfully joined the organization!`,
+          processedCount: data.processed,
+        });
+        setIsProcessing(false);
+
+        // Redirect to the organization after a short delay
+        setTimeout(() => {
+          router.push(`/organization/${orgId}`);
+        }, 2000);
+      },
+      onError: (error) => {
+        setResult({
+          success: false,
+          message: error.message || "Failed to process invitation",
+        });
+        setIsProcessing(false);
+      },
+    });
 
   useEffect(() => {
     // Only process if we have the required parameters and user is authenticated
@@ -81,7 +88,11 @@ export default function AcceptInvitation() {
             </CardHeader>
             <CardContent>
               <Button
-                onClick={() => router.push(`/auth/sign-in?callbackUrl=${encodeURIComponent(router.asPath)}`)}
+                onClick={() =>
+                  router.push(
+                    `/auth/sign-in?callbackUrl=${encodeURIComponent(router.asPath)}`,
+                  )
+                }
                 className="w-full"
               >
                 Sign In
@@ -125,16 +136,23 @@ export default function AcceptInvitation() {
                   ) : (
                     <XCircle className="h-5 w-5 text-red-500" />
                   )}
-                  <span className={result.success ? "text-green-700" : "text-red-700"}>
+                  <span
+                    className={
+                      result.success ? "text-green-700" : "text-red-700"
+                    }
+                  >
                     {result.message}
                   </span>
                 </div>
 
-                {result.success && result.processedCount && result.processedCount > 0 && (
-                  <p className="text-center text-sm text-muted-foreground">
-                    You have been added to {result.processedCount} organization(s).
-                  </p>
-                )}
+                {result.success &&
+                  result.processedCount &&
+                  result.processedCount > 0 && (
+                    <p className="text-center text-sm text-muted-foreground">
+                      You have been added to {result.processedCount}{" "}
+                      organization(s).
+                    </p>
+                  )}
 
                 {result.success && (
                   <p className="text-center text-sm text-muted-foreground">

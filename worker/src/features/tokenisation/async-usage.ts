@@ -196,9 +196,7 @@ export async function tokenCountAsync(
         : params.text;
 
     const textToTokenize =
-      typeof parsedText === "string"
-        ? parsedText
-        : JSON.stringify(parsedText);
+      typeof parsedText === "string" ? parsedText : JSON.stringify(parsedText);
 
     return qwenTokenCountAsync(config.data.modelName, textToTokenize);
   }

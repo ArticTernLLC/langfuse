@@ -5,7 +5,9 @@ import { logger } from "@langfuse/shared/src/server";
 
 // Cache for Qwen tokenizers (similar to OpenAI's cachedTokenizerByModel)
 interface QwenTokenizerCache {
-  [modelName: string]: Promise<Awaited<ReturnType<typeof AutoTokenizer.from_pretrained>>>;
+  [modelName: string]: Promise<
+    Awaited<ReturnType<typeof AutoTokenizer.from_pretrained>>
+  >;
 }
 const cachedQwenTokenizers: QwenTokenizerCache = {};
 
@@ -15,22 +17,26 @@ const cachedQwenTokenizers: QwenTokenizerCache = {};
  */
 async function getQwenTokenizer(
   modelName: string,
-): Promise<Awaited<ReturnType<typeof AutoTokenizer.from_pretrained>> | undefined> {
+): Promise<
+  Awaited<ReturnType<typeof AutoTokenizer.from_pretrained>> | undefined
+> {
   try {
     // Check cache first
     if (!cachedQwenTokenizers[modelName]) {
       // Load tokenizer asynchronously and cache the promise
+      // Note: @huggingface/transformers doesn't support trust_remote_code option
+      // If the model requires custom code, it should be handled by the library automatically
       cachedQwenTokenizers[modelName] = AutoTokenizer.from_pretrained(
         modelName,
-        {
-          trust_remote_code: true,
-        },
       );
     }
 
     return await cachedQwenTokenizers[modelName];
   } catch (error) {
-    logger.error(`Failed to load Qwen tokenizer for model ${modelName}:`, error);
+    logger.error(
+      `Failed to load Qwen tokenizer for model ${modelName}:`,
+      error,
+    );
     return undefined;
   }
 }
@@ -52,9 +58,7 @@ export async function qwenTokenCountAsync(
     const encoded = await tokenizer(text);
     const tokenCount = encoded.input_ids.length;
 
-    logger.debug(
-      `Tokenized ${tokenCount} tokens for Qwen model ${modelName}`,
-    );
+    logger.debug(`Tokenized ${tokenCount} tokens for Qwen model ${modelName}`);
     return tokenCount;
   } catch (error) {
     logger.error(
@@ -74,4 +78,3 @@ export function freeAllQwenTokenizers(): void {
     delete cachedQwenTokenizers[key];
   });
 }
-
