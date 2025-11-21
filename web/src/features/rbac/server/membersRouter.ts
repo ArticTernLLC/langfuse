@@ -769,11 +769,13 @@ export const membersRouter = createTRPCRouter({
         });
       }
 
-      const invitationsForUser = await ctx.prisma.membershipInvitation.findMany({
-        where: {
-          email: userEmail.toLowerCase(),
+      const invitationsForUser = await ctx.prisma.membershipInvitation.findMany(
+        {
+          where: {
+            email: userEmail.toLowerCase(),
+          },
         },
-      });
+      );
 
       if (invitationsForUser.length === 0) {
         return { processed: 0 };
@@ -798,7 +800,8 @@ export const membersRouter = createTRPCRouter({
       }));
 
       const createOrgMembershipsPromises = createOrgMembershipData.map(
-        (inviteData) => ctx.prisma.organizationMembership.create({ data: inviteData }),
+        (inviteData) =>
+          ctx.prisma.organizationMembership.create({ data: inviteData }),
       );
 
       await ctx.prisma.$transaction([
@@ -830,12 +833,14 @@ export const membersRouter = createTRPCRouter({
         });
       }
 
-      const invitationForUser = await ctx.prisma.membershipInvitation.findFirst({
-        where: {
-          email: userEmail.toLowerCase(),
-          orgId: input.orgId,
+      const invitationForUser = await ctx.prisma.membershipInvitation.findFirst(
+        {
+          where: {
+            email: userEmail.toLowerCase(),
+            orgId: input.orgId,
+          },
         },
-      });
+      );
 
       if (!invitationForUser) {
         return { processed: 0 };

@@ -32,7 +32,7 @@ if [ -z "${CLICKHOUSE_PASSWORD}" ]; then
 fi
 
 # Check if golang-migrate is installed
-if ! command -v migrate &> /dev/null
+if ! command -v migrate >/dev/null 2>&1
 then
     echo "Error: golang-migrate is not installed or not in PATH."
     echo "Please install golang-migrate via 'brew install golang-migrate' to run this script."
