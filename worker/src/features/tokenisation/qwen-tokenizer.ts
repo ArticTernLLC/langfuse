@@ -55,7 +55,39 @@ export async function qwenTokenCountAsync(
     }
 
     const encoded = await tokenizer(text);
-    const tokenCount = encoded.input_ids.length;
+
+    // @huggingface/transformers returns tensors,
+    // extract token count from the tensor structure
+    let tokenCount: number | undefined;
+    if (encoded && typeof encoded === "object" && "input_ids" in encoded) {
+      const inputIds = encoded.input_ids;
+      if (Array.isArray(inputIds)) {
+        tokenCount = inputIds.length;
+      } else if (inputIds && typeof inputIds === "object") {
+        // Try tensor properties
+        if ("length" in inputIds) {
+          tokenCount = (inputIds as { length: number }).length;
+        } else if (
+          "shape" in inputIds &&
+          Array.isArray((inputIds as { shape: unknown }).shape)
+        ) {
+          const shape = (inputIds as { shape: number[] }).shape;
+          tokenCount = shape[0]; // First dimension is the sequence length
+        } else if (
+          "size" in inputIds &&
+          typeof (inputIds as { size: unknown }).size === "number"
+        ) {
+          tokenCount = (inputIds as { size: number }).size;
+        }
+      }
+    }
+
+    if (tokenCount === undefined) {
+      logger.warn(
+        `Could not extract token count from Qwen tokenizer output for model ${modelName}`,
+      );
+      return undefined;
+    }
 
     logger.debug(`Tokenized ${tokenCount} tokens for Qwen model ${modelName}`);
     return tokenCount;
