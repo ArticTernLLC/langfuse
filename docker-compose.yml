@@ -19,7 +19,7 @@ services:
     ports:
       - 127.0.0.1:3031:3030
     environment: &langfuse-worker-env
-      NEXTAUTH_URL: ${NEXTAUTH_URL:-https://langfuse.opensourceintegrators.net}
+      NEXTAUTH_URL: ${NEXTAUTH_URL:-https://langfuse.graymatterlogic.net}
       DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/postgres} # CHANGEME
       SALT: ${SALT:-mysalt} # CHANGEME
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-0000000000000000000000000000000000000000000000000000000000000000} # CHANGEME: generate via `openssl rand -hex 32`
